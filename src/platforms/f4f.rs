@@ -1,18 +1,27 @@
 use {
     crate::{config::Settings, e, o, platforms::Platform, s, stream, util},
-    std::{sync::Arc, *},
+    std::{collections::HashMap, sync::Arc, *},
 };
 type Res<T> = Result<T, Box<dyn error::Error>>;
+
+pub fn add_platform_headers(mut headers: HashMap<String, String>) -> Res<HashMap<String, String>> {
+    let platform_headers = util::create_headers(serde_json::json!({
+        "referer": "https://www.flirt4free.com/",
+    }))
+    .map_err(s!())?;
+    headers.extend(platform_headers);
+    Ok(headers)
+}
+
 pub fn get_playlist(
     username: &str,
     settings: Arc<Settings>,
 ) -> Res<(Option<String>, Option<String>)> {
     let headers = util::create_headers(serde_json::json!({
         "user-agent": &settings.user_agent,
-        "referer": format!("{}{}",Platform::MFC.referer(),username),
-
     }))
     .map_err(s!())?;
+    let headers = add_platform_headers(headers).map_err(s!())?;
     // get model id
     let url = "https://www.flirt4free.com/?tpl=index2&model=json";
     let mut json_raw = util::get_retry(&url, 1, Some(&headers)).map_err(s!())?;

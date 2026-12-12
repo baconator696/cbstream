@@ -3,16 +3,25 @@ use {
     std::{collections::HashMap, sync::Arc, *},
 };
 type Res<T> = Result<T, Box<dyn error::Error>>;
+
+pub fn add_platform_headers(mut headers: HashMap<String, String>) -> Res<HashMap<String, String>> {
+    let platform_headers = util::create_headers(serde_json::json!({
+        "referer": "https://www.cam4.com/",
+    }))
+    .map_err(s!())?;
+    headers.extend(platform_headers);
+    Ok(headers)
+}
+
 pub fn get_playlist(
     username: &str,
     settings: Arc<Settings>,
 ) -> Res<(Option<String>, Option<String>)> {
     let headers = util::create_headers(serde_json::json!({
         "user-agent": &settings.user_agent,
-        "referer": format!("{}{}",Platform::MFC.referer(),username),
-
     }))
     .map_err(s!())?;
+    let headers = add_platform_headers(headers).map_err(s!())?;
     let ret = match main_playlist(username, Some(&headers)).map_err(s!()) {
         Ok(r) => r,
         Err(e) => {

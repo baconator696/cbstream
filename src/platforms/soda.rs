@@ -1,11 +1,22 @@
 use {
     crate::{config::Settings, e, o, platforms::Platform, s, stream, util},
     std::{
+        collections::HashMap,
         sync::{Arc, OnceLock},
         *,
     },
 };
 type Res<T> = Result<T, Box<dyn error::Error>>;
+
+pub fn add_platform_headers(mut headers: HashMap<String, String>) -> Res<HashMap<String, String>> {
+    let platform_headers = util::create_headers(serde_json::json!({
+        "referer": "https://www.camsoda.com/",
+    }))
+    .map_err(s!())?;
+    headers.extend(platform_headers);
+    Ok(headers)
+}
+
 static REGEX_GET: OnceLock<Arc<regex::Regex>> = OnceLock::new();
 pub fn get_playlist(
     username: &str,
@@ -13,10 +24,9 @@ pub fn get_playlist(
 ) -> Res<(Option<String>, Option<String>)> {
     let headers = util::create_headers(serde_json::json!({
         "user-agent": &settings.user_agent,
-        "referer": format!("{}{}",Platform::SODA.referer(),username),
-
     }))
     .map_err(s!())?;
+    let headers = add_platform_headers(headers).map_err(s!())?;
     // get model playlist link
     let url = format!("https://www.camsoda.com/{}", username);
     let html = util::get_retry(&url, 1, Some(&headers)).map_err(s!())?;
@@ -92,10 +102,9 @@ pub fn parse_playlist(playlist: &mut stream::Playlist) -> Res<Vec<stream::Stream
                 );
                 let http_headers = util::create_headers(serde_json::json!({
                     "user-agent": &playlist.settings.user_agent,
-                    "referer": Platform::SODA.referer(),
-
                 }))
                 .map_err(s!())?;
+                let http_headers = add_platform_headers(http_headers).map_err(s!())?;
                 let header =
                     util::get_retry_vec(&header_url, 5, Some(&http_headers)).map_err(s!())?;
                 playlist.mp4_header = Some(sync::Arc::new(header))

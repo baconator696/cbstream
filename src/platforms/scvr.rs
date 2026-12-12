@@ -2,11 +2,23 @@ use {
     crate::{
         config::Settings,
         platforms::sc,
+        s,
         stream::{Playlist, Stream},
+        util,
     },
-    std::{sync::Arc, *},
+    std::{collections::HashMap, sync::Arc, *},
 };
 type Res<T> = Result<T, Box<dyn error::Error>>;
+
+pub fn add_platform_headers(mut headers: HashMap<String, String>) -> Res<HashMap<String, String>> {
+    let platform_headers = util::create_headers(serde_json::json!({
+        "referer": "https://vr.stripchat.com/",
+    }))
+    .map_err(s!())?;
+    headers.extend(platform_headers);
+    Ok(headers)
+}
+
 #[inline]
 pub fn get_playlist(
     username: &str,

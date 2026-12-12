@@ -13,6 +13,16 @@ use {
     },
 };
 type Res<T> = Result<T, Box<dyn error::Error>>;
+
+pub fn add_platform_headers(mut headers: HashMap<String, String>) -> Res<HashMap<String, String>> {
+    let platform_headers = util::create_headers(serde_json::json!({
+        "referer": "https://stripchat.com/",
+    }))
+    .map_err(s!())?;
+    headers.extend(platform_headers);
+    Ok(headers)
+}
+
 #[inline]
 pub fn get_playlist(
     username: &str,
@@ -33,10 +43,10 @@ pub fn sc_get_playlist(
     let platform = if vr { Platform::SCVR } else { Platform::SC };
     let headers = util::create_headers(serde_json::json!({
         "user-agent": &settings.user_agent,
-        "referer": format!("{}{}",platform.referer(),username),
         "accept": "text/html",
     }))
     .map_err(s!())?;
+    let headers = platform.add_platform_headers()(headers).map_err(s!())?;
     // get json embeded in html
     let url = format!("https://stripchat.com/{}", username);
     let raw_html = util::get_retry(&url, 5, Some(&headers)).map_err(s!())?;
@@ -155,10 +165,9 @@ pub fn sc_parse_playlist(playlist: &mut stream::Playlist, vr: bool) -> Res<Vec<s
                 let header_url = header_url_split[1];
                 let http_headers = util::create_headers(serde_json::json!({
                     "user-agent": &playlist.settings.user_agent,
-                    "referer": platform.referer(),
-
                 }))
                 .map_err(s!())?;
+                let http_headers = platform.add_platform_headers()(http_headers).map_err(s!())?;
                 let header =
                     util::get_retry_vec(header_url, 5, Some(&http_headers)).map_err(s!())?;
                 playlist.mp4_header = Some(sync::Arc::new(header))

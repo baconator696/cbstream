@@ -8,6 +8,20 @@ use {
 };
 type Res<T> = Result<T, Box<dyn error::Error>>;
 
+pub fn add_platform_headers(mut headers: HashMap<String, String>) -> Res<HashMap<String, String>> {
+    let platform_headers = util::create_headers(serde_json::json!({
+        "referer": "https://chaturbate.com",
+        "accept-language": "en-US,en;q=0.9",
+        "cache-control": "no-cache",
+        "origin": "https://chaturbate.com",
+        "pragma": "no-cache",
+        "priority": "u=1, i",
+    }))
+    .map_err(s!())?;
+    headers.extend(platform_headers);
+    Ok(headers)
+}
+
 static REGEX_AUDIO_MATCH: OnceLock<Arc<regex::Regex>> = OnceLock::new();
 
 pub fn get_playlist(
@@ -17,10 +31,10 @@ pub fn get_playlist(
     let username = username.to_lowercase();
     let headers = util::create_headers(serde_json::json!({
         "user-agent": &settings.user_agent,
-        "referer": format!("{}{}",Platform::CB.referer(),username),
 
     }))
     .map_err(s!())?;
+    let headers = add_platform_headers(headers).map_err(s!())?;
     // get model playlist link
     let url = format!("https://chaturbate.com/api/chatvideocontext/{}/", username);
     let mut json_raw = match util::get_retry(&url, 1, Some(&headers)) {
@@ -195,10 +209,9 @@ fn parse_playlist_audio_video(
                 );
                 let http_headers = util::create_headers(serde_json::json!({
                     "user-agent": &playlist.settings.user_agent,
-                    "referer": Platform::CB.referer(),
-
                 }))
                 .map_err(s!())?;
+                let http_headers = add_platform_headers(http_headers).map_err(s!())?;
                 let header =
                     util::get_retry_vec(&header_url, 5, Some(&http_headers)).map_err(s!())?;
                 *playlist_mp4_header = Some(sync::Arc::new(header))

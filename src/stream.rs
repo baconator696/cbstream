@@ -60,10 +60,9 @@ impl Playlist {
     fn update_playlist(&mut self) -> Res<()> {
         let headers = util::create_headers(serde_json::json!({
             "user-agent": &self.settings.user_agent,
-            "referer": self.platform.referer(),
-
         }))
         .map_err(s!())?;
+        let headers = self.platform.add_platform_headers()(headers).map_err(s!())?;
         let playlist = util::get_retry(&self.playlist_url, 5, Some(&headers)).map_err(s!())?;
         self.playlist = Some(playlist);
         if let Some(playlist_audio_url) = &self.playlist_audio_url {
@@ -358,7 +357,7 @@ fn download(stream_lock: Arc<RwLock<Stream>>) -> Res<()> {
     let stream = stream_lock.read().map_err(s!())?;
     let filename = stream.filename.clone();
     let stream_id = stream.stream_id.clone();
-    let referer = stream.platform.referer();
+    let platform = stream.platform.clone();
     let url_video = stream.url.clone();
     let url_audio = stream.url_audio.clone();
     let user_agent = stream.user_agent.clone();
@@ -368,9 +367,9 @@ fn download(stream_lock: Arc<RwLock<Stream>>) -> Res<()> {
     println!("{}_{}", filename, stream_id);
     let headers = util::create_headers(serde_json::json!({
         "user-agent": user_agent,
-        "referer": referer,
     }))
     .map_err(s!())?;
+    let headers = platform.add_platform_headers()(headers).map_err(s!())?;
     let mut video_data: Vec<u8> =
         match util::get_retry_vec(&url_video, 5, Some(&headers)).map_err(s!()) {
             Ok(r) => r,

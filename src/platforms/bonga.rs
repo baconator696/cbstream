@@ -1,18 +1,28 @@
 use {
     crate::{config::Settings, e, o, platforms::Platform, s, stream, util},
-    std::{sync::Arc, *},
+    std::{collections::HashMap, sync::Arc, *},
 };
 type Res<T> = Result<T, Box<dyn error::Error>>;
+
+pub fn add_platform_headers(mut headers: HashMap<String, String>) -> Res<HashMap<String, String>> {
+    let platform_headers = util::create_headers(serde_json::json!({
+        "referer": "https://bongacams.com/",
+    }))
+    .map_err(s!())?;
+    headers.extend(platform_headers);
+    Ok(headers)
+}
+
 pub fn get_playlist(
     username: &str,
     settings: Arc<Settings>,
 ) -> Res<(Option<String>, Option<String>)> {
     let headers = util::create_headers(serde_json::json!({
         "user-agent": (&settings.user_agent).to_lowercase(),
-        "referer": format!("{}{}",Platform::BONGA.referer(),username),
         "x-requested-with": "XMLHttpRequest",
     }))
     .map_err(s!())?;
+    let headers = add_platform_headers(headers).map_err(s!())?;
     // get model playlist link
     let url = format!(
         "https://bongacams.com/tools/amf.php?t={}",

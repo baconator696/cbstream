@@ -75,17 +75,21 @@ impl Platform {
             C4 => c4::get_playlist,
         }
     }
-    pub fn referer(&self) -> &'static str {
+    pub fn add_platform_headers(
+        &self,
+    ) -> fn(
+        collections::HashMap<String, String>,
+    ) -> Result<collections::HashMap<String, String>, Box<dyn error::Error>> {
         use Platform::*;
         match self {
-            CB => "https://chaturbate.com/",
-            MFC => "https://www.myfreecams.com/",
-            SC => "https://stripchat.com/",
-            SCVR => "https://vr.stripchat.com/",
-            BONGA => "https://bongacams.com/",
-            SODA => "https://www.camsoda.com/",
-            F4F => "https://www.flirt4free.com/",
-            C4 => "https://www.cam4.com/",
+            CB => cb::add_platform_headers,
+            MFC => mfc::add_platform_headers,
+            SC => sc::add_platform_headers,
+            SCVR => scvr::add_platform_headers,
+            BONGA => bonga::add_platform_headers,
+            SODA => soda::add_platform_headers,
+            F4F => f4f::add_platform_headers,
+            C4 => c4::add_platform_headers,
         }
     }
 }
