@@ -1,7 +1,7 @@
 use {
     crate::{config::Settings, debug_eprintln, e, o, platforms::Platform, s, stream, util},
     std::{
-        collections::HashMap,
+        collections::{BTreeMap, HashMap},
         sync::{Arc, OnceLock},
         *,
     },
@@ -176,8 +176,8 @@ struct Info {
 fn parse_playlist_audio_video(
     playlist: &mut stream::Playlist,
     audio: bool,
-) -> Res<HashMap<u32, Info>> {
-    let mut streams: HashMap<u32, Info> = HashMap::new();
+) -> Res<BTreeMap<u32, Info>> {
+    let mut streams: BTreeMap<u32, Info> = BTreeMap::new();
     let playlist_text = if audio {
         playlist.playlist_audio.as_ref().ok_or_else(o!())?
     } else {
